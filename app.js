@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const ITER = 600000;          // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
 const PIN_LEN = 6;
 
@@ -238,9 +238,14 @@ function renderSplit(T) {
   const rows = [...CATS].sort((a, b) => val(b) - val(a)).map(c => row(c.name, '', c.color, val(c)));
   rows.push(rest >= 0 ? row(mode === 'plan' ? 'Not budgeted' : 'Left', 'rest', '', rest)
     : row(mode === 'plan' ? 'Budgets exceed income by' : 'Over income by', '', 'var(--red)', rest, true));
-  const lead = mode === 'plan' ? `Your budgets plan <b class="mono">${pct(used)}</b> of your <span class="mono">${ils(T.income)}</span> net income.`
-    : `You have used <b class="mono">${pct(used)}</b> of your <span class="mono">${ils(T.income)}</span> net income${view === curYM() ? ' so far' : ''}.`;
-  $('split').innerHTML = `<p class="t2">${lead}</p><div class="srows">${rows.join('')}</div>`;
+  const living = used - val(CATS.find(c => c.saving));
+  const bar = CATS.map(c => `<i style="width:${w(val(c)) * (used > T.income ? T.income / used : 1)}%;background:${c.color}"></i>`).join('');
+  $('split').innerHTML = `<p class="s13 t3">All categories together${mode === 'plan' ? ', budgeted' : view === curYM() ? ', spent so far' : ', spent'}</p>
+    <div class="tot"><span class="mono s20 ${rest < 0 ? 'red' : ''}">${ils(used)}</span><span class="mono s20 ${rest < 0 ? 'red' : 'acc'}">${pct(used)}</span></div>
+    <p class="s13 t3">of your <span class="mono">${ils(T.income)}</span> net income</p>
+    <div class="bar mt16">${bar}</div>
+    <p class="s13 t2 mt12">Without investments: <span class="mono">${ils(living)}</span> · <span class="mono">${pct(living)}</span></p>
+    <div class="srows sep">${rows.join('')}</div>`;
 }
 $('seg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || !S) return; S.splitMode = b.dataset.m; render(); save(); };
 const empty = (h, p) => `<div class="empty"><p class="w6">${h}</p><p class="s13 t3 mt4">${p}</p></div>`;

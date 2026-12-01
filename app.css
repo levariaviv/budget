@@ -89,6 +89,8 @@ input[type=date].field{display:flex;align-items:center}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 4px 12px -8px var(--shadow)}
 #splitHead{align-items:center}
 .srows{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.srows.sep{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:4px}
 .sl1{display:flex;align-items:center;gap:8px}
 .sl1 .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl2{display:flex;align-items:center;gap:12px;margin-top:8px}
