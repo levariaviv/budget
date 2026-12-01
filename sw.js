@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Never caches or sees user data (that lives in IndexedDB).
-const CACHE = 'budget-1.0.0';
+const CACHE = 'budget-1.0.1';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

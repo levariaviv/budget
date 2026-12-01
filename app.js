@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const ITER = 600000;          // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
 const AUTOLOCK_MS = 60000;    // lock after 1 min in background
 const PIN_LEN = 6;
