@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const ITER = 600000;          // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
 const PIN_LEN = 6;
 
@@ -248,8 +248,50 @@ function wrapUp(T, over, cur) {
 
 // ---------- sheets ----------
 const SHEETS = ['addSheet', 'incSheet', 'catSheet', 'setSheet'];
-function openSheet(id) { SHEETS.forEach(s => $(s).classList.toggle('show', s === id)); $('scrim').classList.add('show'); }
-function closeSheets() { SHEETS.forEach(s => $(s).classList.remove('show')); $('scrim').classList.remove('show'); openCat = null; }
+// freeze the page behind an open sheet (iOS ignores overflow:hidden alone, so pin the body)
+let lockedY = null;
+function freeze() {
+  if (lockedY !== null) return;
+  lockedY = window.scrollY;
+  document.documentElement.classList.add('locked');
+  Object.assign(document.body.style, {position:'fixed', top:`-${lockedY}px`, left:'0', right:'0'});
+}
+function unfreeze() {
+  if (lockedY === null) return;
+  document.documentElement.classList.remove('locked');
+  Object.assign(document.body.style, {position:'', top:'', left:'', right:''});
+  window.scrollTo(0, lockedY); lockedY = null;
+}
+function openSheet(id) {
+  SHEETS.forEach(s => { $(s).classList.toggle('show', s === id); $(s).style.transform = ''; });
+  $(id).scrollTop = 0; $('scrim').classList.add('show'); freeze();
+}
+function closeSheets() {
+  SHEETS.forEach(s => { $(s).classList.remove('show'); $(s).style.transform = ''; });
+  $('scrim').classList.remove('show'); openCat = null; unfreeze();
+}
+document.addEventListener('click', e => { if (e.target.closest('.sclose')) closeSheets(); });
+$('scrim').addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+// swipe down to close: from the header, or anywhere once the sheet is scrolled to the top
+SHEETS.forEach(id => {
+  const el = $(id); let y0 = null, dy = 0;
+  el.addEventListener('touchstart', e => {
+    const onHead = e.target.closest('.shead');
+    y0 = (onHead || el.scrollTop <= 0) && !e.target.closest('input') ? e.touches[0].clientY : null; dy = 0;
+  }, {passive:true});
+  el.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0) { el.classList.remove('drag'); el.style.transform = ''; return; }
+    e.preventDefault(); el.classList.add('drag'); el.style.transform = `translateY(${dy}px)`;
+  }, {passive:false});
+  el.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    el.classList.remove('drag');
+    if (dy > 96) closeSheets(); else el.style.transform = '';
+    y0 = null; dy = 0;
+  });
+});
 function toast(msg, undo) {
   $('toastMsg').textContent = msg; toast.undo = undo; $('undo').hidden = !undo;
   $('toast').classList.add('show'); clearTimeout(toast.t);

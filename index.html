@@ -100,7 +100,7 @@
 
   <!-- Add expense -->
   <form class="sheet" id="addSheet" novalidate>
-    <div class="grab"></div>
+    <div class="shead"><div class="grab"></div><button type="button" class="iconbtn sclose" aria-label="Close"><span data-i="x" class="i20"></span></button></div>
     <div id="addForm">
       <h3 class="s20 w6 mb24">New expense</h3>
       <div class="amountrow"><span class="mono s40 t3">₪</span><input class="amount mono" id="amt" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Amount"></div>
@@ -119,7 +119,7 @@
 
   <!-- Income -->
   <form class="sheet" id="incSheet" novalidate>
-    <div class="grab"></div>
+    <div class="shead"><div class="grab"></div><button type="button" class="iconbtn sclose" aria-label="Close"><span data-i="x" class="i20"></span></button></div>
     <h3 class="s20 w6 mb24" id="incTitle">Net income</h3>
     <div class="amountrow"><span class="mono s40 t3">₪</span><input class="amount mono" id="incIn" inputmode="decimal" autocomplete="off" aria-label="Net income"></div>
     <p class="s13 t3 mt16 mb24">What reached your account after tax and pension: salary plus anything else that came in.</p>
@@ -128,7 +128,7 @@
 
   <!-- Category detail -->
   <div class="sheet" id="catSheet">
-    <div class="grab"></div>
+    <div class="shead"><div class="grab"></div><button type="button" class="iconbtn sclose" aria-label="Close"><span data-i="x" class="i20"></span></button></div>
     <div class="row16 mb24" id="catHead"></div>
     <label class="lbl" for="bud">Monthly budget (₪)</label>
     <input class="field mono mb24" id="bud" inputmode="decimal">
@@ -137,7 +137,7 @@
 
   <!-- Settings -->
   <div class="sheet" id="setSheet">
-    <div class="grab"></div>
+    <div class="shead"><div class="grab"></div><button type="button" class="iconbtn sclose" aria-label="Close"><span data-i="x" class="i20"></span></button></div>
     <div id="setHome">
       <h3 class="s20 w6 mb24">Settings</h3>
       <p class="lbl">Monthly budgets (₪)</p>
