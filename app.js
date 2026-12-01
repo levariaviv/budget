@@ -1,8 +1,7 @@
 'use strict';
 (() => {
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const ITER = 600000;          // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
-const AUTOLOCK_MS = 60000;    // lock after 1 min in background
 const PIN_LEN = 6;
 
 // ---------- icons (hand-drawn, 24px grid) ----------
@@ -45,7 +44,7 @@ const CATS = [
 const DEFAULT_BUDGETS = {eat:1200, gas:600, moto:350, fun:1000, home:6800, inv:4000};
 const fresh = () => ({v:1, setupDone:false, budgets:{...DEFAULT_BUDGETS}, income:{}, tx:[]});
 
-let S = null, KEY = null, SALT = null;   // decrypted state + key live only in memory while unlocked
+let S = null;
 let view = null, showAll = false, pick = 'eat', openCat = null;
 
 // ---------- helpers ----------
@@ -106,10 +105,9 @@ const dbClear = () => idb('readwrite', s => s.clear());
 
 let saving = Promise.resolve();
 function save() {
-  if (!KEY || !S) return saving;
-  const key = KEY, salt = SALT, snap = JSON.parse(JSON.stringify(S));
-  saving = saving.then(async () => dbPut('vault', {v:1, salt:b64(salt), iter:ITER, ...(await seal(key, snap))}))
-    .catch(() => toast('Could not save. Storage may be full.'));
+  if (!S) return saving;
+  const snap = JSON.parse(JSON.stringify(S));
+  saving = saving.then(() => dbPut('state', snap)).catch(() => toast('Could not save. Storage may be full.'));
   return saving;
 }
 
@@ -121,94 +119,36 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
-// ---------- PIN pad ----------
-let pinMode = null, pinBuf = '', pinTmp = '';
-const PIN_TEXT = {
-  create:['Create a PIN', 'Six digits. You will use it to open the app.'],
-  confirm:['Repeat your PIN', 'Just to be sure.'],
-  unlock:['Enter your PIN', 'Budget is locked.'],
-  old:['Current PIN', 'Enter your current PIN first.'],
-  new:['New PIN', 'Six digits.'],
-  new2:['Repeat new PIN', 'Just to be sure.']
-};
+// ---------- one-time migration from the v1.0 PIN-encrypted store ----------
+let pinBuf = '';
 function buildPad() {
   const keys = ['1','2','3','4','5','6','7','8','9','','0','del'];
   $('pad').innerHTML = keys.map(k => k === '' ? '<span></span>'
     : k === 'del' ? `<button class="ghost" data-k="del" aria-label="Delete"><span class="i24">${svg('back')}</span></button>`
     : `<button data-k="${k}">${k}</button>`).join('');
 }
-function pinScreen(mode, err = '') {
-  pinMode = mode; pinBuf = '';
-  $('pinTitle').textContent = PIN_TEXT[mode][0];
-  $('pinSub').textContent = PIN_TEXT[mode][1];
-  $('pinErr').textContent = err;
-  $('pinBack').hidden = !['old', 'new', 'new2', 'confirm'].includes(mode);
-  drawDots(); show('pinView');
-}
 function drawDots() { $('dots').innerHTML = Array.from({length:PIN_LEN}, (_, i) => `<i class="${i < pinBuf.length ? 'on' : ''}"></i>`).join(''); }
 function pinFail(msg) {
   pinBuf = ''; drawDots(); $('pinErr').textContent = msg;
   const d = $('dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
 }
-function busy(on) { $('pad').classList.toggle('busy', on); if (on) $('pinErr').textContent = 'Unlocking…'; }
-
+function migrateScreen() { pinBuf = ''; $('pinErr').textContent = ''; drawDots(); show('pinView'); }
 async function onPin(pin) {
-  if (pinMode === 'create') { pinTmp = pin; return pinScreen('confirm'); }
-  if (pinMode === 'confirm') {
-    if (pin !== pinTmp) return pinScreen('create', 'PINs did not match. Try again.');
-    busy(true);
-    SALT = crypto.getRandomValues(new Uint8Array(16));
-    KEY = await deriveKey(pin, SALT, ITER); pinTmp = '';
-    S = fresh(); await save(); busy(false); $('pinErr').textContent = '';
-    return openSetup();
-  }
-  if (pinMode === 'unlock') return unlock(pin);
-  if (pinMode === 'old') {
-    busy(true);
-    const ok = await tryPin(pin); busy(false);
-    return ok ? pinScreen('new') : pinFail('Wrong PIN.');
-  }
-  if (pinMode === 'new') { pinTmp = pin; return pinScreen('new2'); }
-  if (pinMode === 'new2') {
-    if (pin !== pinTmp) return pinScreen('new', 'PINs did not match. Try again.');
-    busy(true);
-    SALT = crypto.getRandomValues(new Uint8Array(16));
-    KEY = await deriveKey(pin, SALT, ITER); pinTmp = '';
-    await save(); busy(false);
-    showMain(); toast('PIN changed');
-  }
-}
-async function tryPin(pin) {
-  const v = await dbGet('vault'); if (!v) return null;
-  try {
-    const key = await deriveKey(pin, unb64(v.salt), v.iter);
-    const data = await unseal(key, v);
-    return {key, data, salt:unb64(v.salt)};
-  } catch { return null; }
-}
-async function unlock(pin) {
-  const lk = (await dbGet('lock')) || {fails:0, until:0};
-  if (Date.now() < lk.until) return pinFail(`Too many tries. Wait ${Math.ceil((lk.until - Date.now()) / 1000)} s.`);
-  busy(true);
-  const r = await tryPin(pin); busy(false);
-  if (!r) {
-    lk.fails++;
-    if (lk.fails >= 5) lk.until = Date.now() + Math.min(30000 * 2 ** (lk.fails - 5), 900000);
-    await dbPut('lock', lk);
-    return pinFail(lk.fails >= 5 ? 'Too many tries. Wait a bit before the next one.' : 'Wrong PIN. Try again.');
-  }
-  await dbPut('lock', {fails:0, until:0});
-  KEY = r.key; SALT = r.salt; S = r.data; $('pinErr').textContent = '';
+  $('pad').classList.add('busy'); $('pinErr').textContent = 'Opening…';
+  const v = await dbGet('vault');
+  try { const key = await deriveKey(pin, unb64(v.salt), v.iter); S = await unseal(key, v); }
+  catch { $('pad').classList.remove('busy'); return pinFail('Wrong PIN. Try again.'); }
+  await save();
+  await idb('readwrite', st => { st.delete('vault'); st.delete('lock'); });
+  $('pad').classList.remove('busy'); $('pinErr').textContent = '';
   S.setupDone ? showMain() : openSetup();
+  toast('Done. Budget opens without a PIN from now on.');
 }
-function lock() {
-  KEY = null; S = null; SALT = null; pinTmp = '';
-  closeSheets();
-  ['hero', 'cats', 'recent', 'wrap', 'catTx', 'setBudgets', 'addDone'].forEach(id => { $(id).innerHTML = ''; });
-  ['amt', 'note', 'incIn', 'bud', 'pp1', 'pp2', 'ipp'].forEach(id => { $(id).value = ''; });
-  pendingImport = null; importData = null; backupFile = null;
-  pinScreen('unlock');
-}
+let resetArmed = false;
+$('pinReset').onclick = async () => {
+  if (!resetArmed) { resetArmed = true; $('pinReset').textContent = 'Tap again to erase the old data and start over'; return; }
+  await dbClear(); location.reload();
+};
 
 // ---------- setup ----------
 const budgetRows = (prefix) => CATS.map(c => `<label class="brow" for="${prefix}-${c.id}">${ico(c, 'b40')}<span>${esc(c.name)}</span><input class="field mono" id="${prefix}-${c.id}" data-b="${c.id}" inputmode="decimal" value="${S.budgets[c.id]}"></label>`).join('');
@@ -389,7 +329,6 @@ document.addEventListener('click', e => {
 });
 $('prevM').onclick = () => { view = shiftYM(view, -1); showAll = false; render(); };
 $('nextM').onclick = () => { if (view < curYM()) { view = shiftYM(view, 1); showAll = false; render(); } };
-$('lockBtn').onclick = lock;
 $('scrim').onclick = closeSheets;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 
@@ -400,9 +339,6 @@ $('setBtn').onclick = () => { $('setBudgets').innerHTML = budgetRows('st'); pane
 let setT;
 $('setBudgets').oninput = e => { const i = e.target.closest('[data-b]'); if (!i) return; const v = num(i.value); if (v >= 0) { S.budgets[i.dataset.b] = v; render(); clearTimeout(setT); setT = setTimeout(save, 400); } };
 $('setSheet').addEventListener('click', e => { if (e.target.closest('[data-back]')) pane('setHome'); });
-$('sPin').onclick = () => { closeSheets(); pinScreen('old'); };
-$('pinBack').onclick = () => { pinTmp = ''; if (pinMode === 'confirm') pinScreen('create'); else showMain(); };
-$('sLock').onclick = lock;
 
 // export: step 1 encrypts, step 2 shares on a fresh tap (Web Share needs user activation)
 let backupFile = null;
@@ -465,16 +401,7 @@ $('impReplace').onclick = async () => {
 // erase
 $('sErase').onclick = () => { $('eraseIn').value = ''; $('eraseGo').disabled = true; pane('setErase'); };
 $('eraseIn').oninput = () => { $('eraseGo').disabled = $('eraseIn').value.trim().toUpperCase() !== 'ERASE'; };
-$('setErase').onsubmit = async e => { e.preventDefault(); if ($('eraseGo').disabled) return; KEY = null; S = null; await dbClear(); location.reload(); };
-
-// ---------- privacy: cover in app switcher, auto-lock ----------
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); if (KEY) $('cover').hidden = false; }
-  else { if (KEY && Date.now() - hiddenAt > AUTOLOCK_MS) lock(); $('cover').hidden = true; }
-});
-window.addEventListener('pagehide', () => { if (KEY) $('cover').hidden = false; });
-window.addEventListener('pageshow', () => { if (!document.hidden) $('cover').hidden = true; });
+$('setErase').onsubmit = async e => { e.preventDefault(); if ($('eraseGo').disabled) return; S = null; await dbClear(); location.reload(); };
 
 // ---------- boot ----------
 $('pad').onclick = e => {
@@ -485,7 +412,7 @@ $('pad').onclick = e => {
   $('pinErr').textContent = ''; drawDots();
   if (pinBuf.length === PIN_LEN) { const p = pinBuf; setTimeout(() => onPin(p).catch(() => pinFail('Something went wrong. Try again.')), 120); }
 };
-$('startBtn').onclick = () => pinScreen('create');
+$('startBtn').onclick = async () => { S = fresh(); await save(); openSetup(); };
 $('ver').textContent = VERSION;
 
 async function boot() {
@@ -494,8 +421,9 @@ async function boot() {
     document.body.innerHTML = '<p style="padding:24px">This browser cannot store encrypted data. Open the app in Safari on iOS 16 or later.</p>'; return;
   }
   navigator.storage?.persist?.().catch(() => {});
-  const v = await dbGet('vault');
-  if (v) pinScreen('unlock');
+  const st = await dbGet('state');
+  if (st) { S = st; S.setupDone ? showMain() : openSetup(); }
+  else if (await dbGet('vault')) migrateScreen();
   else { $('installHint').hidden = standalone(); show('welcome'); }
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
