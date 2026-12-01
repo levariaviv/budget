@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const ITER = 600000;          // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
 const PIN_LEN = 6;
 
@@ -199,6 +199,8 @@ function render() {
       </div>`;
   }
 
+  renderSplit(T);
+
   // categories
   const over = CATS.filter(c => T.sums[c.id] > S.budgets[c.id]);
   $('catSum').textContent = over.length ? `${CATS.length - over.length} of ${CATS.length} on budget` : 'All on budget';
@@ -222,6 +224,25 @@ function render() {
   wrapUp(T, over, cur);
   if (openCat) fillCat();
 }
+function renderSplit(T) {
+  const has = T.income != null && T.income > 0;
+  $('splitHead').hidden = $('split').hidden = !has; if (!has) return;
+  const mode = S.splitMode || 'plan';
+  $('seg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-selected', b.dataset.m === mode); });
+  const val = c => mode === 'plan' ? S.budgets[c.id] : T.sums[c.id];
+  const used = CATS.reduce((a, c) => a + val(c), 0), rest = T.income - used;
+  const pct = v => `${Math.round(v / T.income * 100)}%`;
+  const w = v => Math.min(Math.max(v, 0) / T.income * 100, 100);
+  const row = (name, dot, color, v, red) => `<div><div class="sl1"><span class="dot ${dot}" style="${color ? `background:${color}` : ''}"></span><span class="nm ${red ? 'red' : ''}">${esc(name)}</span><span class="mono ${red ? 'red' : ''}">${pct(Math.abs(v))}</span></div>
+    <div class="sl2"><span class="track"><i style="width:${w(Math.abs(v))}%;background:${red ? 'var(--red)' : color || 'var(--t3)'}"></i></span><span class="mono">${ils(Math.abs(v))}</span></div></div>`;
+  const rows = [...CATS].sort((a, b) => val(b) - val(a)).map(c => row(c.name, '', c.color, val(c)));
+  rows.push(rest >= 0 ? row(mode === 'plan' ? 'Not budgeted' : 'Left', 'rest', '', rest)
+    : row(mode === 'plan' ? 'Budgets exceed income by' : 'Over income by', '', 'var(--red)', rest, true));
+  const lead = mode === 'plan' ? `Your budgets plan <b class="mono">${pct(used)}</b> of your <span class="mono">${ils(T.income)}</span> net income.`
+    : `You have used <b class="mono">${pct(used)}</b> of your <span class="mono">${ils(T.income)}</span> net income${view === curYM() ? ' so far' : ''}.`;
+  $('split').innerHTML = `<p class="t2">${lead}</p><div class="srows">${rows.join('')}</div>`;
+}
+$('seg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || !S) return; S.splitMode = b.dataset.m; render(); save(); };
 const empty = (h, p) => `<div class="empty"><p class="w6">${h}</p><p class="s13 t3 mt4">${p}</p></div>`;
 function txRow(t, del) {
   const c = cat(t.cat);

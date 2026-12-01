@@ -84,6 +84,18 @@ input[type=date].field{display:flex;align-items:center}
 .trio>*{text-align:left}
 .trio .mono{display:block}
 .sechead{display:flex;justify-content:space-between;align-items:baseline;margin:48px 0 16px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--line)}
+.seg button{min-height:44px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:600;color:var(--t2);transition:background .2s,color .2s}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 4px 12px -8px var(--shadow)}
+#splitHead{align-items:center}
+.srows{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.sl1{display:flex;align-items:center;gap:8px}
+.sl1 .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl2{display:flex;align-items:center;gap:12px;margin-top:8px}
+.sl2 .track{flex:1}
+.sl2 .mono{font-size:13px;color:var(--t3);min-width:64px;text-align:right}
+.dot{width:12px;height:12px;border-radius:4px;flex:none}
+.dot.rest{background:repeating-linear-gradient(135deg,var(--t3) 0 2px,transparent 2px 4px)}
 .ico{display:grid;place-items:center;flex:none;border-radius:16px}
 .ico.b48{width:48px;height:48px}.ico.b40{width:40px;height:40px;border-radius:12px}
 .cat{width:100%;text-align:left;padding:24px;display:flex;flex-direction:column;gap:16px}
