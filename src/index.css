@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Design rules (mobile-app-ui-design skill):
+   type: system SF Pro + SF Mono for figures; sizes 40/20/16/13 only; weights 400/600 only
+   colour 60/30/10: neutral ground, ink, finance blue accent; red only for over budget / destructive
+   text hierarchy by opacity 100/80/64; spacing on the 8-pt grid (Tailwind steps of 4px); cards 24px inside
+   soft tinted shadows; white inner highlight on primary buttons */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6fb; --surface: #fff; --ink: #0b1220; --acc: #2557e8; --red: #d92d20; --good: #079455;
+  --shadow: rgba(37, 87, 232, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #05070d; --surface: #0f131c; --ink: #eef2fa; --acc: #5b84ff; --red: #ff6b5e; --good: #3ccb7f; --shadow: rgba(0, 0, 0, .5); }
+}
+
+/* only the skill's tokens exist as utilities: anything else fails to compile into a class */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink2: color-mix(in srgb, var(--ink) 80%, transparent);
+  --color-ink3: color-mix(in srgb, var(--ink) 64%, transparent);
+  --color-line: color-mix(in srgb, var(--ink) 8%, transparent);
+  --color-acc: var(--acc);
+  --color-acc5: color-mix(in srgb, var(--acc) 5%, transparent);
+  --color-acc10: color-mix(in srgb, var(--acc) 10%, transparent);
+  --color-red: var(--red);
+  --color-red5: color-mix(in srgb, var(--red) 6%, transparent);
+  --color-red10: color-mix(in srgb, var(--red) 12%, transparent);
+  --color-good: var(--good);
+  --color-white: #fff;
+  --color-transparent: transparent;
+
+  --text-*: initial;
+  --text-s13: 13px; --text-s13--line-height: 1.45;
+  --text-s16: 16px; --text-s16--line-height: 1.5;
+  --text-s20: 20px; --text-s20--line-height: 1.25;
+  --text-s40: 40px; --text-s40--line-height: 1.1;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --shadow-soft: 0 8px 24px -16px var(--shadow);
+  --shadow-seg: 0 4px 12px -8px var(--shadow);
+  --shadow-cta: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 24px -8px color-mix(in srgb, var(--acc) 60%, transparent);
+  --shadow-hi: inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+
+@layer base {
+  html { touch-action: manipulation; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
+  }
+  button, input { touch-action: manipulation; }
+  b, strong, th { font-weight: 600; }
+  button { cursor: pointer; user-select: none; -webkit-user-select: none; }
+  input { outline: 0; -webkit-appearance: none; appearance: none; }
+  html.locked { overflow: hidden; }
+}
+
+@layer components {
+  .mono { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .card { background: var(--surface); border-radius: 24px; box-shadow: var(--shadow-soft); border: 1px solid var(--color-acc5); }
+  .btn1 {
+    min-height: 56px; padding: 0 24px; border-radius: 16px; background: var(--acc); color: #fff; font-weight: 600;
+    box-shadow: var(--shadow-cta); transition: transform .15s, opacity .15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn1.danger { background: var(--red); box-shadow: var(--shadow-hi); }
+  .btn1:disabled { opacity: .4; }
+  .btn2 {
+    min-height: 56px; padding: 0 16px; border-radius: 16px; background: var(--color-acc5); border: 1px solid var(--color-acc10);
+    color: var(--acc); font-weight: 600; transition: transform .15s;
+  }
+  .btn2.sm { min-height: 44px; font-size: 13px; }
+  .tap { transition: transform .15s; }
+  .btn1:active, .btn2:active, .tap:active { transform: scale(.98); }
+  .field {
+    width: 100%; min-height: 48px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--color-line);
+    background: var(--surface); font-size: 16px;
+  }
+  .field:focus { border-color: var(--acc); }
+  .lbl { display: block; font-size: 13px; color: var(--color-ink3); margin-bottom: 8px; }
+  .iconbtn { width: 44px; height: 44px; border-radius: 9999px; display: grid; place-items: center; color: var(--color-ink2); flex: none; }
+  .iconbtn:disabled { opacity: .25; }
+  .track { height: 8px; border-radius: 4px; background: var(--color-line); overflow: hidden; width: 100%; }
+  .track > i, .bar > i { display: block; height: 100%; transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+  .track > i { border-radius: 4px; }
+  .bar { display: flex; height: 12px; border-radius: 8px; overflow: hidden; background: repeating-linear-gradient(135deg, var(--color-line) 0 4px, transparent 4px 8px); }
+  .bar > i + i { box-shadow: inset 2px 0 0 var(--surface); }
+  .striped { background: repeating-linear-gradient(135deg, var(--color-ink3) 0 2px, transparent 2px 4px); }
+  .glow { position: absolute; width: 240px; height: 160px; right: -24px; top: -32px; background: var(--acc); opacity: .18; filter: blur(48px); border-radius: 50%; pointer-events: none; }
+  .rest-slice { fill: var(--color-line); }
+}
+
+.sheet { transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); overscroll-behavior: contain; }
+.sheet.show { transform: none; }
+.sheet.drag { transition: none; }
+.scrim { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.scrim.show { opacity: 1; pointer-events: auto; touch-action: none; }
+.toast { transform: translateY(240px); transition: transform .3s; }
+.toast.show { transform: none; }
+
+.pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+.spark { position: absolute; left: 44px; top: 44px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); animation: spark .9s .15s ease-out both; }
+@keyframes spark { 0% { transform: translate(0, 0) scale(1); opacity: 1 } 100% { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0 } }
+.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px) } 40%, 80% { transform: translateX(8px) } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

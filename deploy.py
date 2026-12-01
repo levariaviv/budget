@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Deploy the static app to Firebase Hosting via the REST API.
-Needs only gcloud (logged in to the personal account) and Python's standard library.
-Usage: python3 deploy.py
+"""Build the app and deploy dist/ to Firebase Hosting via the REST API.
+Needs npm, gcloud (logged in to the personal account) and Python's standard library.
+Usage: python3 -I deploy.py
 """
 import gzip, hashlib, json, subprocess, sys, urllib.request
 from pathlib import Path
@@ -9,9 +9,8 @@ from pathlib import Path
 PROJECT = 'budget-pwa-100f15'
 SITE = PROJECT
 ACCOUNT = 'lev.ari.aviv@gmail.com'
-ROOT = Path(__file__).resolve().parent
-FILES = ['index.html', 'app.css', 'app.js', 'sw.js', 'manifest.webmanifest',
-         'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']
+APP = Path(__file__).resolve().parent
+ROOT = APP / 'dist'
 API = 'https://firebasehosting.googleapis.com/v1beta1'
 
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
@@ -19,13 +18,14 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "object-src 'none'; frame-ancestors 'none'")
 CONFIG = {'headers': [
     {'glob': '**', 'headers': {
-        'Cache-Control': 'no-cache',  # tiny app, unhashed names: always revalidate so updates land
+        'Cache-Control': 'no-cache',  # index.html / sw.js must revalidate so updates land
         'Content-Security-Policy': CSP,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
         'Cross-Origin-Opener-Policy': 'same-origin'}},
+    {'glob': '**/assets/**', 'headers': {'Cache-Control': 'public, max-age=31536000, immutable'}},  # hashed names
     {'glob': '**/*.webmanifest', 'headers': {'Content-Type': 'application/manifest+json'}}]}
 
 
@@ -45,11 +45,12 @@ def call(method, url, body=None, raw=None, ctype='application/json'):
         sys.exit(f'{method} {url} -> {e.code}\n{e.read().decode()}')
 
 
+subprocess.run(['npm', 'run', 'build'], cwd=APP, check=True)
 TOKEN = token()
 blobs = {}
-for f in FILES:
-    gz = gzip.compress((ROOT / f).read_bytes(), mtime=0)
-    blobs['/' + f] = (hashlib.sha256(gz).hexdigest(), gz)
+for f in sorted(p for p in ROOT.rglob('*') if p.is_file()):
+    gz = gzip.compress(f.read_bytes(), mtime=0)
+    blobs['/' + f.relative_to(ROOT).as_posix()] = (hashlib.sha256(gz).hexdigest(), gz)
 
 ver = call('POST', f'{API}/sites/{SITE}/versions', {'config': CONFIG})['name']
 print('version', ver)
