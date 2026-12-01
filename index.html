@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<title>Budget</title>
+</head>
+<body>
+<div id="app">
+
+  <!-- First run -->
+  <section id="welcome" class="view center" hidden>
+    <div class="hero-ico"><span data-i="lock" class="i48"></span></div>
+    <h1 class="s20 w6 mt24">Your money, only on this phone</h1>
+    <ul class="bul mt24">
+      <li><span data-i="phone" class="i20 acc"></span><span class="t2">Everything is stored on this device. Nothing is sent to any server.</span></li>
+      <li><span data-i="key" class="i20 acc"></span><span class="t2">Encrypted with a 6-digit PIN that only you know.</span></li>
+      <li><span data-i="download" class="i20 acc"></span><span class="t2">Make an encrypted backup any time from Settings.</span></li>
+    </ul>
+    <div id="installHint" class="note mt24" hidden>
+      <p class="w6">Add it to your Home Screen first</p>
+      <p class="s13 t2 mt4">In Safari tap <span data-i="share" class="i16 acc inl"></span> Share, then <b>Add to Home Screen</b>, and open Budget from there. Data saved in a Safari tab stays in Safari and does not move to the Home Screen app.</p>
+    </div>
+    <div class="grow"></div>
+    <button class="btn1 full" id="startBtn">Create my PIN</button>
+  </section>
+
+  <!-- PIN pad (create / confirm / unlock / change) -->
+  <section id="pinView" class="view center" hidden>
+    <button class="iconbtn back" id="pinBack" aria-label="Cancel" hidden><span data-i="x" class="i24"></span></button>
+    <div class="hero-ico mt48"><span data-i="lock" class="i32"></span></div>
+    <h1 class="s20 w6 mt24" id="pinTitle"></h1>
+    <p class="s13 t3 mt4" id="pinSub"></p>
+    <div class="dots mt24" id="dots"></div>
+    <p class="s13 red h24 mt12" id="pinErr"></p>
+    <div class="grow"></div>
+    <div class="pad" id="pad"></div>
+  </section>
+
+  <!-- First setup -->
+  <section id="setupView" class="view" hidden>
+    <h1 class="s20 w6 pt-safe">Set up your month</h1>
+    <p class="s13 t3 mt4">You can change all of this later in Settings.</p>
+    <label class="lbl mt24" for="setupIncome">Net income this month (₪)</label>
+    <input class="field mono" id="setupIncome" inputmode="decimal" placeholder="e.g. 18,400">
+    <p class="s13 t3 mt8">What reached your account after tax and pension.</p>
+    <h2 class="s16 w6 mt32">Monthly budgets (₪)</h2>
+    <div class="mt16 col8" id="setupBudgets"></div>
+    <button class="btn1 full mt32 mb32" id="setupDone">Start</button>
+  </section>
+
+  <!-- Main -->
+  <section id="main" class="view main" hidden>
+    <header class="top">
+      <div class="monthnav">
+        <button class="iconbtn" id="prevM" aria-label="Previous month"><span data-i="chevL" class="i20"></span></button>
+        <div class="mtitle"><h1 class="s20 w6" id="mName"></h1><p class="s13 t3" id="mSub"></p></div>
+        <button class="iconbtn" id="nextM" aria-label="Next month"><span data-i="chevR" class="i20"></span></button>
+      </div>
+      <div class="row8">
+        <button class="iconbtn soft" id="lockBtn" aria-label="Lock"><span data-i="lock" class="i20"></span></button>
+        <button class="iconbtn soft" id="setBtn" aria-label="Settings"><span data-i="sliders" class="i20"></span></button>
+      </div>
+    </header>
+
+    <div id="installBanner" class="note mb16" hidden>
+      <p class="s13 t2"><b>Not installed yet.</b> Tap Share, then Add to Home Screen. Safari can delete website data after 7 days without use.</p>
+    </div>
+
+    <section class="rel">
+      <div class="glow"></div>
+      <div class="card rel p24" id="hero"></div>
+    </section>
+
+    <div class="sechead"><h2 class="s20 w6">Categories</h2><span class="s13 t3" id="catSum"></span></div>
+    <div class="col8" id="cats"></div>
+
+    <div class="sechead"><h2 class="s20 w6">Expenses</h2><span class="s13 t3" id="txCount"></span></div>
+    <div class="card px24 py8" id="recent"></div>
+
+    <section class="card p24 mt48" id="wrap"></section>
+    <p class="s13 t3 center-text mt24">Stored only on this device, encrypted.</p>
+  </section>
+
+  <div class="dock" id="dock" hidden><button class="btn1 full rowc" id="addBtn"><span data-i="plus" class="i20"></span>Add expense</button></div>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Add expense -->
+  <form class="sheet" id="addSheet" novalidate>
+    <div class="grab"></div>
+    <div id="addForm">
+      <h3 class="s20 w6 mb24">New expense</h3>
+      <div class="amountrow"><span class="mono s40 t3">₪</span><input class="amount mono" id="amt" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Amount"></div>
+      <p class="s13 red h24" id="addErr"></p>
+      <p class="lbl">Category</p>
+      <div class="chips mb24" id="chips"></div>
+      <div id="quick"></div>
+      <div class="notegrid mb24">
+        <div><label class="lbl" for="note">Note</label><input class="field" id="note" placeholder="Shawarma with Dan" maxlength="40" autocomplete="off"></div>
+        <div><label class="lbl" for="date">Date</label><input class="field" id="date" type="date"></div>
+      </div>
+      <button class="btn1 full">Add expense</button>
+    </div>
+    <div id="addDone" hidden></div>
+  </form>
+
+  <!-- Income -->
+  <form class="sheet" id="incSheet" novalidate>
+    <div class="grab"></div>
+    <h3 class="s20 w6 mb24" id="incTitle">Net income</h3>
+    <div class="amountrow"><span class="mono s40 t3">₪</span><input class="amount mono" id="incIn" inputmode="decimal" autocomplete="off" aria-label="Net income"></div>
+    <p class="s13 t3 mt16 mb24">What reached your account after tax and pension: salary plus anything else that came in.</p>
+    <button class="btn1 full">Save</button>
+  </form>
+
+  <!-- Category detail -->
+  <div class="sheet" id="catSheet">
+    <div class="grab"></div>
+    <div class="row16 mb24" id="catHead"></div>
+    <label class="lbl" for="bud">Monthly budget (₪)</label>
+    <input class="field mono mb24" id="bud" inputmode="decimal">
+    <div id="catTx"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="sheet" id="setSheet">
+    <div class="grab"></div>
+    <div id="setHome">
+      <h3 class="s20 w6 mb24">Settings</h3>
+      <p class="lbl">Monthly budgets (₪)</p>
+      <div class="col8 mb32" id="setBudgets"></div>
+      <div class="card list">
+        <button class="li" id="sPin"><span data-i="key" class="i20 acc"></span><span>Change PIN</span></button>
+        <button class="li" id="sExport"><span data-i="download" class="i20 acc"></span><span>Export encrypted backup</span></button>
+        <button class="li" id="sImport"><span data-i="upload" class="i20 acc"></span><span>Restore from backup</span></button>
+        <button class="li" id="sLock"><span data-i="lock" class="i20 acc"></span><span>Lock now</span></button>
+        <button class="li red" id="sErase"><span data-i="trash" class="i20"></span><span>Erase all data</span></button>
+      </div>
+      <p class="s13 t3 mt24">Your data lives only in this app on this device, encrypted with your PIN. It auto-locks after one minute in the background. Deleting the app deletes the data, so export a backup now and then.</p>
+      <p class="s13 t3 mt8">Version <span id="ver"></span></p>
+    </div>
+
+    <form id="setExport" hidden novalidate>
+      <h3 class="s20 w6">Encrypted backup</h3>
+      <p class="s13 t2 mt8 mb24">Pick a passphrase of 12 characters or more. You will need it to restore. It is not your PIN, and it cannot be recovered.</p>
+      <label class="lbl" for="pp1">Passphrase</label>
+      <input class="field mb16" id="pp1" type="password" autocomplete="new-password">
+      <label class="lbl" for="pp2">Repeat passphrase</label>
+      <input class="field" id="pp2" type="password" autocomplete="new-password">
+      <p class="s13 red h24 mt8" id="expErr"></p>
+      <div class="grid2" id="expStep1"><button type="button" class="btn2" data-back>Cancel</button><button class="btn1">Encrypt</button></div>
+      <div id="expStep2" hidden>
+        <div class="note mb24"><p class="s13 t2">Backup is encrypted and ready. Save it to Files or iCloud Drive.</p></div>
+        <button type="button" class="btn1 full rowc" id="expSave"><span data-i="share" class="i20"></span>Save backup file</button>
+      </div>
+      <a id="dl" hidden></a>
+    </form>
+
+    <form id="setImport" hidden novalidate>
+      <h3 class="s20 w6">Restore from backup</h3>
+      <p class="s13 t2 mt8 mb24" id="impInfo"></p>
+      <div id="impStep1">
+        <label class="lbl" for="ipp">Backup passphrase</label>
+        <input class="field" id="ipp" type="password" autocomplete="current-password">
+        <p class="s13 red h24 mt8" id="impErr"></p>
+        <div class="grid2"><button type="button" class="btn2" data-back>Cancel</button><button class="btn1" id="impGo">Unlock backup</button></div>
+      </div>
+      <div id="impStep2" hidden>
+        <div class="note warn mb24"><p class="s13" id="impSummary"></p></div>
+        <div class="grid2"><button type="button" class="btn2" data-back>Cancel</button><button type="button" class="btn1" id="impReplace">Replace</button></div>
+      </div>
+    </form>
+
+    <form id="setErase" hidden novalidate>
+      <h3 class="s20 w6 red">Erase all data</h3>
+      <p class="s13 t2 mt8 mb24">This deletes every expense, income and budget from this device. It cannot be undone. Type <b>ERASE</b> to confirm.</p>
+      <input class="field mb24" id="eraseIn" autocomplete="off" autocapitalize="characters">
+      <div class="grid2"><button type="button" class="btn2" data-back>Cancel</button><button class="btn1 danger" id="eraseGo" disabled>Erase</button></div>
+    </form>
+  </div>
+
+  <input type="file" id="file" accept="application/json,.json" hidden>
+  <div class="toast" id="toast"><span id="toastMsg"></span><button class="toastbtn" id="undo">Undo</button></div>
+  <div class="cover" id="cover" hidden><span data-i="lock" class="i48 acc"></span></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
