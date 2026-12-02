@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PieChart, Pie, Cell } from 'recharts';
 import { ChevronLeft, ChevronRight, SlidersHorizontal, Pencil, Trash2, Check, Flag, Star, Plus } from 'lucide-react';
-import { CATS, cat, ils, curYM, daysIn, monthLong, monthShort, dayLabel } from './lib';
+import { CATS, BUDGETED, budgetOf, isOver, cat, ils, curYM, daysIn, monthLong, monthShort, dayLabel } from './lib';
 import { CatIcon, Empty } from './ui';
 
 const Mono = ({ className = '', children }) => <span className={`mono ${className}`}>{children}</span>;
@@ -78,13 +78,13 @@ function SplitRow({ name, color, v, income, red, striped }) {
 export function Split({ S, T, view, setMode }) {
   if (!(T.income > 0)) return null;
   const mode = S.splitMode || 'plan', inc = T.income;
-  const val = c => mode === 'plan' ? S.budgets[c.id] : T.sums[c.id];
+  const val = c => mode === 'plan' ? budgetOf(S, c) : T.sums[c.id];
   const used = CATS.reduce((a, c) => a + val(c), 0), rest = inc - used, over = rest < 0;
   const living = used - val(CATS.find(c => c.saving));
   const pct = v => `${Math.round(v / inc * 100)}%`;
   const scale = used > inc ? inc / used : 1;
   const slices = [...CATS.map(c => ({ id: c.id, v: val(c) * scale, color: c.color })), { id: 'rest', v: Math.max(rest, 0) }].filter(d => d.v > 0);
-  const rows = [...CATS].sort((a, b) => val(b) - val(a));
+  const rows = (mode === 'plan' ? BUDGETED : CATS).slice().sort((a, b) => val(b) - val(a));
   return (
     <>
       <SecHead title="Income split" center>
@@ -126,13 +126,26 @@ export function Split({ S, T, view, setMode }) {
 }
 
 export function Categories({ S, T, onOpen }) {
-  const over = CATS.filter(c => T.sums[c.id] > S.budgets[c.id]);
+  const over = CATS.filter(c => isOver(S, T, c)), n = BUDGETED.length;
   return (
     <>
-      <SecHead title="Categories"><span className="text-s13 text-ink3">{over.length ? `${CATS.length - over.length} of ${CATS.length} on budget` : 'All on budget'}</span></SecHead>
+      <SecHead title="Categories"><span className="text-s13 text-ink3">{over.length ? `${n - over.length} of ${n} on budget` : 'All on budget'}</span></SecHead>
       <div className="flex flex-col gap-2" id="cats">
         {CATS.map(c => {
-          const s = T.sums[c.id], b = S.budgets[c.id], o = s > b, p = b ? Math.min(s / b, 1) * 100 : (s ? 100 : 0);
+          const s = T.sums[c.id], b = budgetOf(S, c), o = isOver(S, T, c), p = b ? Math.min(s / b, 1) * 100 : (s ? 100 : 0);
+          if (c.noBudget) return (
+            <button key={c.id} className="card tap w-full text-left p-6 flex items-center gap-4" data-cat={c.id} onClick={() => onOpen(c.id)}>
+              <CatIcon c={c} big />
+              <span className="flex-1 min-w-0">
+                <b className="block font-semibold">{c.name}</b>
+                <span className="text-s13 text-ink3">No budget, tracked only</span>
+              </span>
+              <span className="text-right">
+                <Mono className="block">{ils(s)}</Mono>
+                <span className="text-s13 text-ink3">{T.income > 0 && s > 0 ? `${Math.round(s / T.income * 100)}% of income` : 'this month'}</span>
+              </span>
+            </button>
+          );
           return (
             <button key={c.id} className="card tap w-full text-left p-6 flex flex-col gap-4" data-cat={c.id} onClick={() => onOpen(c.id)}>
               <span className="flex items-center gap-4 w-full">
@@ -187,7 +200,7 @@ export function Expenses({ T, view }) {
 
 export function WrapUp({ S, T, view }) {
   if (T.income == null && !T.tx.length) return null;
-  const cur = view === curYM(), over = CATS.filter(c => T.sums[c.id] > S.budgets[c.id]);
+  const cur = view === curYM(), over = CATS.filter(c => isOver(S, T, c));
   const lines = [];
   if (T.income) {
     const rate = Math.round(T.inv / T.income * 100);

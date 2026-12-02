@@ -1,6 +1,6 @@
 import { Utensils, Fuel, Motorbike, Sparkles, House, Umbrella, TrendingUp } from 'lucide-react';
 
-export const VERSION = '2.1.0';
+export const VERSION = '2.1.1';
 export const ITER = 600000; // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
 
 export const CATS = [
@@ -9,11 +9,14 @@ export const CATS = [
   { id: 'moto', name: 'Motorcycle insurance', color: '#0e9384', Icon: Motorbike, eg: 'Monthly payment' },
   { id: 'fun', name: 'Enjoying', color: '#c11574', Icon: Sparkles, eg: 'Concert tickets' },
   { id: 'home', name: 'House rent + bills', color: '#667085', Icon: House, eg: 'Electricity bill' },
-  { id: 'extra', name: 'Unexpected', color: '#7a5af8', Icon: Umbrella, eg: 'Physiotherapy, flight…' },
+  { id: 'extra', name: 'Unexpected', color: '#7a5af8', Icon: Umbrella, eg: 'Physiotherapy, flight…', noBudget: true },
   { id: 'inv', name: 'Investments', color: '#2557e8', Icon: TrendingUp, saving: true, hint: 'Set aside, not spent' },
 ];
 export const cat = id => CATS.find(c => c.id === id);
-export const DEFAULT_BUDGETS = { eat: 1200, gas: 600, moto: 350, fun: 1000, home: 6800, extra: 1000, inv: 4000 };
+export const BUDGETED = CATS.filter(c => !c.noBudget); // Unexpected is tracked only: you can't plan for it
+export const budgetOf = (S, c) => c.noBudget ? 0 : S.budgets[c.id] ?? 0;
+export const isOver = (S, T, c) => !c.noBudget && T.sums[c.id] > budgetOf(S, c);
+export const DEFAULT_BUDGETS = { eat: 1200, gas: 600, moto: 350, fun: 1000, home: 6800, inv: 4000 };
 export const fresh = () => ({ v: 1, setupDone: false, budgets: { ...DEFAULT_BUDGETS }, income: {}, tx: [] });
 // older data (and backups) lack newer categories: give them the default budget
 export const upgrade = st => ({ ...st, budgets: { ...DEFAULT_BUDGETS, ...st.budgets } });

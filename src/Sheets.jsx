@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download, Upload, Trash2, Share } from 'lucide-react';
-import { CATS, cat, ils, num, todayStr, curYM, lastDay, monthLong, monthShort, totals, deriveKey, seal, unseal, b64, unb64, ITER, VERSION, fresh } from './lib';
+import { CATS, BUDGETED, cat, ils, num, todayStr, curYM, lastDay, monthLong, monthShort, totals, deriveKey, seal, unseal, b64, unb64, ITER, VERSION, fresh } from './lib';
 import { Sheet, CatIcon, Empty } from './ui';
 import { TxRow } from './Home';
 
@@ -9,7 +9,7 @@ const Err = ({ children, className = '' }) => <p className={`text-s13 text-red m
 const focusSoon = ref => setTimeout(() => ref.current?.focus(), 320);
 
 export function BudgetRows({ S, onChange, prefix }) {
-  return CATS.map(c => (
+  return BUDGETED.map(c => (
     <label key={c.id} htmlFor={`${prefix}-${c.id}`} className="grid grid-cols-[40px_minmax(0,1fr)_112px] gap-3 items-center">
       <CatIcon c={c} /><span>{c.name}</span>
       <input id={`${prefix}-${c.id}`} className="field mono text-right" inputMode="decimal" defaultValue={S.budgets[c.id]}
@@ -38,8 +38,9 @@ export function AddSheet({ show, S, view, onClose, onAdd, onUndo }) {
     if (!(a > 0)) { setErr('Add an amount first. Even ₪1 counts.'); amtRef.current?.focus(); return; }
     const t = { id: Date.now(), cat: pick, amt: Math.round(a * 100) / 100, note: f.note.trim(), date: ds };
     const next = onAdd(t);
-    const c = cat(t.cat), T = totals(next, ds.slice(0, 7)), s = T.sums[t.cat], b = next.budgets[t.cat], over = s > b && !c.saving;
+    const c = cat(t.cat), T = totals(next, ds.slice(0, 7)), s = T.sums[t.cat], b = next.budgets[t.cat], over = s > b && !c.saving && !c.noBudget;
     const msg = c.saving ? `Future you says thanks. ${ils(s)} invested this month.`
+      : c.noBudget ? `${ils(s)} on unexpected costs this month.${T.income == null ? '' : T.left >= 0 ? ` You still have ${ils(T.left)} free.` : ` You are ${ils(-T.left)} over your income.`}`
       : !over ? `${ils(b - s)} left for ${c.name}. Nice pacing.`
       : T.income != null && T.left >= 0 ? `${c.name} is ${ils(s - b)} over, but you still have ${ils(T.left)} free this month.`
       : `${c.name} is ${ils(s - b)} over. Worth a look before next month.`;
@@ -135,9 +136,13 @@ export function CatSheet({ show, S, view, catId, onClose, onBudget, onDelete }) 
           <CatIcon c={c} big />
           <div><H3>{c.name}</H3><p className="text-s13 text-ink3"><span className="mono">{ils(sum)}</span> in {monthShort(view)} · {list.length} {list.length === 1 ? 'expense' : 'expenses'}</p></div>
         </div>
-        <label className="lbl" htmlFor="bud">Monthly budget (₪)</label>
-        <input key={`${catId}-${show}`} id="bud" className="field mono mb-6" inputMode="decimal" defaultValue={S.budgets[catId]}
-          onChange={e => { const v = num(e.target.value); if (v >= 0) onBudget(catId, v); }} />
+        {c.noBudget
+          ? <p className="text-s13 text-ink2 mb-6">No budget for this one, since you can't plan for it. It still counts in what you spent and in what's left this month.</p>
+          : <>
+            <label className="lbl" htmlFor="bud">Monthly budget (₪)</label>
+            <input key={`${catId}-${show}`} id="bud" className="field mono mb-6" inputMode="decimal" defaultValue={S.budgets[catId]}
+              onChange={e => { const v = num(e.target.value); if (v >= 0) onBudget(catId, v); }} />
+          </>}
         <div id="catTx">{list.length ? list.map(t => <TxRow key={t.id} t={t} onDelete={onDelete} />) : <Empty title="Nothing here yet" text="Expenses you add to this category show up here." />}</div>
       </>}
     </Sheet>
