@@ -1,19 +1,22 @@
-import { Utensils, Fuel, Motorbike, Sparkles, House, TrendingUp } from 'lucide-react';
+import { Utensils, Fuel, Motorbike, Sparkles, House, Umbrella, TrendingUp } from 'lucide-react';
 
-export const VERSION = '2.0.0';
+export const VERSION = '2.1.0';
 export const ITER = 600000; // PBKDF2-SHA256 rounds (OWASP 2023 guidance)
 
 export const CATS = [
-  { id: 'eat', name: 'Eating out', color: '#ea580c', Icon: Utensils },
-  { id: 'gas', name: 'Gas', color: '#ca8a04', Icon: Fuel },
-  { id: 'moto', name: 'Motorcycle insurance', color: '#0e9384', Icon: Motorbike },
-  { id: 'fun', name: 'Enjoying', color: '#c11574', Icon: Sparkles },
-  { id: 'home', name: 'House rent + bills', color: '#667085', Icon: House },
+  { id: 'eat', name: 'Eating out', color: '#ea580c', Icon: Utensils, eg: 'Shawarma with Dan' },
+  { id: 'gas', name: 'Gas', color: '#ca8a04', Icon: Fuel, eg: 'Full tank' },
+  { id: 'moto', name: 'Motorcycle insurance', color: '#0e9384', Icon: Motorbike, eg: 'Monthly payment' },
+  { id: 'fun', name: 'Enjoying', color: '#c11574', Icon: Sparkles, eg: 'Concert tickets' },
+  { id: 'home', name: 'House rent + bills', color: '#667085', Icon: House, eg: 'Electricity bill' },
+  { id: 'extra', name: 'Unexpected', color: '#7a5af8', Icon: Umbrella, eg: 'Physiotherapy, flight…' },
   { id: 'inv', name: 'Investments', color: '#2557e8', Icon: TrendingUp, saving: true, hint: 'Set aside, not spent' },
 ];
 export const cat = id => CATS.find(c => c.id === id);
-export const DEFAULT_BUDGETS = { eat: 1200, gas: 600, moto: 350, fun: 1000, home: 6800, inv: 4000 };
+export const DEFAULT_BUDGETS = { eat: 1200, gas: 600, moto: 350, fun: 1000, home: 6800, extra: 1000, inv: 4000 };
 export const fresh = () => ({ v: 1, setupDone: false, budgets: { ...DEFAULT_BUDGETS }, income: {}, tx: [] });
+// older data (and backups) lack newer categories: give them the default budget
+export const upgrade = st => ({ ...st, budgets: { ...DEFAULT_BUDGETS, ...st.budgets } });
 
 // ---------- format / dates ----------
 export const ils = n => (n < 0 ? '−' : '') + '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { curYM, shiftYM, totals, fresh, standalone, dbGet, dbPut, dbDel, dbClear } from './lib';
+import { curYM, shiftYM, totals, fresh, upgrade, standalone, dbGet, dbPut, dbDel, dbClear } from './lib';
 import { Scrim, Toast } from './ui';
 import { Header, Hero, Split, Categories, Expenses, WrapUp, Dock } from './Home';
 import { AddSheet, IncomeSheet, CatSheet, SettingsSheet } from './Sheets';
@@ -30,7 +30,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       navigator.storage?.persist?.().catch(() => {});
-      const st = await dbGet('state');
+      const raw = await dbGet('state'), st = raw && upgrade(raw);
       if (st) { setS(st); setPhase(st.setupDone ? 'main' : 'setup'); }
       else if (await dbGet('vault')) setPhase('migrate');
       else setPhase('welcome');
@@ -43,7 +43,8 @@ export default function App() {
 
   if (phase === 'loading') return null;
   if (phase === 'welcome') return <Welcome onStart={() => { setS(fresh()); setPhase('setup'); }} />;
-  if (phase === 'migrate') return <Migrate onDone={async data => {
+  if (phase === 'migrate') return <Migrate onDone={async old => {
+    const data = upgrade(old);
     await dbPut('state', data); await dbDel('vault', 'lock');
     setS(data); setPhase(data.setupDone ? 'main' : 'setup'); toast('Done. Budget opens without a PIN from now on.');
   }} />;
@@ -86,7 +87,7 @@ export default function App() {
           toast(`Deleted ${t.note || 'expense'}`, () => update(s => ({ ...s, tx: [...s.tx, t] })));
         }} />
       <SettingsSheet show={sheet === 'set'} S={S} onClose={close} onBudget={setBudget} toast={toast}
-        onRestore={data => { setS(data); close(); setViewYM(curYM()); toast('Backup restored'); }}
+        onRestore={data => { setS(upgrade(data)); close(); setViewYM(curYM()); toast('Backup restored'); }}
         onErase={async () => { await dbClear(); location.reload(); }} />
       <Toast toast={toastS} onUndo={() => { const u = toastS.undo; setToastS(t => ({ ...t, show: false, undo: null })); u?.(); }} />
     </>

@@ -74,7 +74,7 @@ export function AddSheet({ show, S, view, onClose, onAdd, onUndo }) {
             </div>
           </>}
           <div className="grid grid-cols-[minmax(0,1fr)_152px] gap-2 mb-6">
-            <div><label className="lbl" htmlFor="note">Note</label><input id="note" className="field" placeholder="Shawarma with Dan" maxLength={40} autoComplete="off" value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></div>
+            <div><label className="lbl" htmlFor="note">Note</label><input id="note" className="field" placeholder={cat(pick).eg} maxLength={40} autoComplete="off" value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></div>
             <div><label className="lbl" htmlFor="date">Date</label><input id="date" className="field flex items-center" type="date" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></div>
           </div>
           <button className="btn1 w-full">Add expense</button>
